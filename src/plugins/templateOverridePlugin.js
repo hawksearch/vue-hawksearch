@@ -1,4 +1,5 @@
 import { compile } from 'vue';
+import { kebabCase } from 'change-case';
 
 // Overrides the template prioritization
 // If the 'templateOverride' configuration is available, it overrides all other templates
@@ -7,7 +8,11 @@ const generateTemplateOverride = function (name, config, instance) {
   let templateOverride = props && props.templateOverride;
 
   if (!templateOverride && name && config.generateTemplateOverrides) {
+    // #vue-hawksearch-ResultItem, or the kebab-case form #vue-hawksearch-result-item
     templateOverride = '#vue-hawksearch-' + name;
+    if (!document.querySelector(templateOverride)) {
+      templateOverride = '#vue-hawksearch-' + kebabCase(name);
+    }
   }
 
   if (templateOverride

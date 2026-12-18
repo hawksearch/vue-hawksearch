@@ -65,9 +65,9 @@ export function updateUrl(widget) {
             history.push({
                 search: getSearchQueryString(widget),
             });
-
-            resolve();
         }
+
+        resolve();
     });
 }
 

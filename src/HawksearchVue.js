@@ -142,7 +142,8 @@ class HawksearchVue {
                 this.dataLayers[dataLayer] = store.state.storeId;
             }
         } else {
-            storeConfig = this.mergeConfig(store.state.config, config || {});
+            // A store made with createStore() starts with an empty config: keep the defaults underneath
+            storeConfig = this.mergeConfig(this.defaultConfig, this.mergeConfig(store.state.config, config || {}));
         }
         store.commit('updateConfig', storeConfig);
 
@@ -215,6 +216,9 @@ class HawksearchVue {
                                     resolve();
                                 });
                             }
+                            else {
+                                resolve();
+                            }
                             
                             var trackingActions = [
                                 'fetchResults',
@@ -263,7 +267,7 @@ class HawksearchVue {
         });
 
         app.use(store);
-        app.use(getI18n());
+        app.use(getI18n(storeConfig.i18n));
         app.use(templateOverridePlugin, storeConfig);
 
         const widget = app.mount(el);
@@ -770,17 +774,14 @@ class HawksearchVue {
     }
 
     static trackPageLoad(){
-        var widgets = Object.values(HawksearchVue.widgetInstances);
+        // Uses the first widget that has tracking set up (trackEventUrl in its config)
+        var widget = Object.values(HawksearchVue.widgetInstances).find((w) => w && w.trackEvent);
 
-        if(widgets.length){
-            var widget = widgets[0];
+        if (widget) {
+            var additionalParams = HawksearchVue.getWidgetStore(widget).state.config.additionalParameters;
+            var additionalParamsCustomUrl = additionalParams && additionalParams.CustomUrl;
 
-            if (widget && widget.trackEvent) {
-                var additionalParams =  HawksearchVue.getWidgetStore(widget).state.config.additionalParameters;
-                var additionalParamsCustomUrl = additionalParams.CustomUrl;
-
-                widget.trackEvent.track('pageload', { pageType: (additionalParams && additionalParamsCustomUrl) ? 'landing' : 'custom' });
-            }
+            widget.trackEvent.track('pageload', { pageType: additionalParamsCustomUrl ? 'landing' : 'custom' });
         }
     }
 

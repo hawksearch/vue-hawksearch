@@ -1,18 +1,18 @@
 <template>
-    <div :class="getField('type') == 'Content' ? 'hawk-results__contentItem' : 'hawk-results__item'" @click="onClick">
+    <div :class="isContent ? 'hawk-results__contentItem' : 'hawk-results__item'" @click="onClick">
         <a :href="link">
-            <template v-if="getField('type') == 'Content'">
+            <template v-if="isContent">
                 <h4 class="hawk-results__hawk-contentTitle">
-                    {{ getField('itemname') }}
+                    {{ title }}
                 </h4>
                 <template v-if="getField('description_short')">
                     <div>{{ getField('description_short') }}</div>
                 </template>
             </template>
             <template v-else>
-                <result-image :imagePath="getField('image')"></result-image>
+                <result-image :imagePath="image"></result-image>
                 <div class="hawk-results__item-name">
-                    <span>{{ getField('itemname') }}</span>
+                    <span>{{ title }}</span>
                 </div>
             </template>
         </a>
@@ -61,6 +61,18 @@
                 if (link) {
                     return HawksearchVue.getAbsoluteUrl(link, this.$store);
                 }
+            },
+            // resultItem.titleField / thumbField from the config, then the old fixed fields
+            title: function () {
+                const resultItem = this.config.resultItem || {};
+                return (resultItem.titleField && this.getField(resultItem.titleField)) || this.getField('itemname');
+            },
+            image: function () {
+                const resultItem = this.config.resultItem || {};
+                return (resultItem.thumbField && this.getField(resultItem.thumbField)) || this.getField('image');
+            },
+            isContent: function () {
+                return String(this.getField('type') || '').toLowerCase() === 'content';
             }
         },
         setup() {
@@ -83,7 +95,7 @@
 
                     if (options) {
                         if (options.truncateTo) {
-                            return this.truncateValue(this.result.Document[fieldName][0], options.truncate);
+                            return this.truncateValue(this.result.Document[fieldName][0], options.truncateTo);
                         }
 
                         if (options.parseAsArray) {
@@ -132,8 +144,6 @@
             },
             onClick: function (e) {
                 const link = this.link;
-
-                console.log("this.trackEvent ==> ", this.trackEvent)
 
                 if (this.trackEvent) {
                     this.trackEvent.track('click', {

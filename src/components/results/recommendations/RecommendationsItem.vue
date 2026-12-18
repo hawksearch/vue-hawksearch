@@ -1,13 +1,11 @@
 <template>
     <div class="hawk-recommendations__item-name">
         <div class="hawk-recommendations__item" @click="onClick">
-            <template>
-                <result-image :imagePath="getField('imageUrl')"></result-image>
+            <result-image :imagePath="image"></result-image>
 
-                <div class="hawk-results__item-name">
-                    <span>{{ getField('itemName') }}</span>
-                </div>
-            </template>
+            <div class="hawk-results__item-name">
+                <span>{{ title }}</span>
+            </div>
         </div>
     </div>
 </template>
@@ -49,7 +47,19 @@
             ...mapGetters([
                 'getResponseField',
                 'config',
-            ])
+            ]),
+            // itemName / imageUrl are often empty: fall back to the item's fields (customDict)
+            title: function () {
+                var resultItem = this.config.resultItem || {};
+                return this.getField('itemName') ||
+                    (resultItem.titleField && this.getCustomDictField(resultItem.titleField)) ||
+                    this.getCustomDictField('name');
+            },
+            image: function () {
+                var resultItem = this.config.resultItem || {};
+                return this.getField('imageUrl') ||
+                    (resultItem.thumbField && this.getCustomDictField(resultItem.thumbField));
+            }
         },
         setup() {
             const { trackEvent } = useTrackingEvent();

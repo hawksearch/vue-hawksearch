@@ -13,14 +13,14 @@
                         <left-chevron-svg icon-class="hawk-pagination__left" />
                     </div>
 
-                    <div class="recommendations-container slider-enabled" :style="{ width: widgetItem.carouselData.nofVisible * itemWidth + 'px', height: itemHeight + 'px' }" @mousedown="onMouseDown" @mousemove="dragMouse" @mouseup="onMouseUp">
+                    <div class="recommendations-container slider-enabled" :style="{ width: visibleCount * itemWidth + 'px', height: itemHeight + 'px' }" @mousedown="onMouseDown" @mousemove="dragMouse" @mouseup="onMouseUp">
                         <div class="recommendations-container-inner" :style="[{left: slideOffset + 'px'}, isNavigationClicked ? { transition: 'left ' + widgetItem.carouselData.animationSpeed + 'ms'} : {transition : 'none'} ]">
                             <recommendations-item class="recommendations-item"
                                                   v-for="result in widgetItem.recommendationItems"
                                                   :key="result.id"
                                                   :result="result"
                                                   :requestId="requestId"
-                                                  :widgetGuid="widgetGuid"
+                                                  :widgetGuid="resolvedWidgetGuid"
                                                   :style="{ width: itemWidth + 'px'}"
                                                   :isItemClickable="isItemClickable">
                                                   </recommendations-item>
@@ -35,7 +35,7 @@
                 </div>
                 <div v-if="widgetItem.carouselData.showDots" class="recommendations-navigation">
                     <div class="filler"></div>
-                    <div v-for="index in Math.ceil(widgetItem.recommendationItems.length / widgetItem.carouselData.nofVisible)" :key="index" class="recommendations-navigation-item" @click="navigateTo(index)">
+                    <div v-for="index in Math.ceil(widgetItem.recommendationItems.length / visibleCount)" :key="index" class="recommendations-navigation-item" @click="navigateTo(index)">
                     </div>
                     <div class="filler"></div>
                 </div>
@@ -46,7 +46,7 @@
                                       :key="result.id"
                                       :result="result"
                                       :requestId="requestId"
-                                      :widgetGuid="widgetGuid"></recommendations-item>
+                                      :widgetGuid="resolvedWidgetGuid"></recommendations-item>
             </template>
         </template>
     </div>
@@ -75,25 +75,23 @@
             }
         },
         mounted() {
+            window.addEventListener('resize', this.onResize);
+
             setTimeout(() => {
                 if (this.$refs['recommendations-wrapper'] && this.$refs['recommendations-wrapper'].getBoundingClientRect) {
-                    this.componentWidth = this.$refs['recommendations-wrapper'].getBoundingClientRect().width;
+                    this.measure();
 
                     this.$store.dispatch('fetchRecommendations', { widgetGuid: this.widgetGuid, widgetUniqueid: this.widgetUniqueid })
                         .then(response => {
                             var widgetItem = response.widgetItems.length ? response.widgetItems[0] : {};
 
                             if (widgetItem.recommendationItems && widgetItem.recommendationItems.length) {
-                                if (!this.widgetGuid) {
-                                    this.widgetGuid = widgetItem.widgetGuid;
-                                }
-
-                                if (widgetItem.carouselData) {
-                                    this.itemWidth = Math.floor((this.componentWidth - (2 * this.filler)) / widgetItem.carouselData.nofVisible);
-                                }
+                                // A prop can't be changed from inside: keep the widget's own GUID separately
+                                this.resolvedWidgetGuid = this.widgetGuid || widgetItem.widgetGuid;
 
                                 this.requestId = response.requestId;
                                 this.widgetItem = widgetItem;
+                                this.layout();
                             }
                         }, error => { })
                 }
@@ -117,10 +115,64 @@
                 },
                 isMouseDown: false,
                 isNavigationClicked: true,
-                isItemClickable: true
+                isItemClickable: true,
+                resolvedWidgetGuid: this.widgetGuid,
+                minItemWidth: 180
             }
         },
+        computed: {
+            // Items shown at once: the widget's "visible" count, fewer when the space is too narrow for them
+            visibleCount: function () {
+                var carouselData = this.widgetItem.carouselData || {};
+                var nofVisible = parseInt(carouselData.nofVisible) || 1;
+
+                if (carouselData.enableResponsive === false) {
+                    return nofVisible;
+                }
+
+                var buttons = (!this.fillerWidth && carouselData.showNextPrevButtons) ? 2 * 80 : 0;
+                var fits = Math.floor((this.componentWidth - (2 * this.fillerWidth) - buttons) / this.minItemWidth);
+                return Math.max(1, Math.min(nofVisible, fits));
+            },
+            scrollCount: function () {
+                var scrollNumber = parseInt((this.widgetItem.carouselData || {}).scrollNumber) || 1;
+                return Math.min(scrollNumber, this.visibleCount);
+            },
+            fillerWidth: function () {
+                return this.componentWidth < 768 ? 0 : this.filler;
+            }
+        },
+        beforeUnmount() {
+            window.removeEventListener('resize', this.onResize);
+        },
         methods: {
+            measure: function () {
+                var wrapper = this.$refs['recommendations-wrapper'];
+
+                if (wrapper && wrapper.getBoundingClientRect) {
+                    this.componentWidth = wrapper.getBoundingClientRect().width;
+                }
+            },
+            layout: function () {
+                if (this.widgetItem.carouselData) {
+                    // on narrow screens the prev/next buttons (80px each in the stylesheet) take the fillers' place
+                    var buttons = (!this.fillerWidth && this.widgetItem.carouselData.showNextPrevButtons) ? 2 * 80 : 0;
+
+                    this.itemWidth = Math.floor((this.componentWidth - (2 * this.fillerWidth) - buttons) / this.visibleCount);
+                    this.slideOffset = 0;
+                }
+            },
+            onResize: function () {
+                clearTimeout(this.resizeTimer);
+                this.resizeTimer = setTimeout(() => {
+                    var width = this.componentWidth;
+                    this.measure();
+
+                    if (width != this.componentWidth) {
+                        this.layout();
+                    }
+                }, 150);
+            },
             onMouseUp: function (event) {
                 this.isMouseDown = false;
                 this.positions.prevClientX = 0
@@ -155,7 +207,7 @@
                     }
 
                     var absDelta = Math.abs(this.positions.movementX)
-                    var maxSlideOffset = ((this.widgetItem.recommendationItems.length - this.widgetItem.carouselData.nofVisible) * this.itemWidth)
+                    var maxSlideOffset = ((this.widgetItem.recommendationItems.length - this.visibleCount) * this.itemWidth)
 
                     if (this.positions.direction == "prev" && this.slideOffset < 0) {
                         if(this.slideOffset + absDelta >= 0)
@@ -172,9 +224,9 @@
                 }
             },
             slide: function (direction) {
-                var delta = (this.widgetItem.carouselData.scrollNumber * this.itemWidth);
+                var delta = (this.scrollCount * this.itemWidth);
                 this.isNavigationClicked = true;
-                var maxSlideOffset = ((this.widgetItem.recommendationItems.length - this.widgetItem.carouselData.nofVisible) * this.itemWidth)
+                var maxSlideOffset = ((this.widgetItem.recommendationItems.length - this.visibleCount) * this.itemWidth)
 
                 if (direction == "prev" && this.slideOffset < 0) {
                     if(this.slideOffset + delta >= 0)
@@ -190,7 +242,7 @@
                 }
             },
             navigateTo: function (index) {
-                this.slideOffset = -((index - 1) * (this.widgetItem.carouselData.scrollNumber * this.itemWidth));
+                this.slideOffset = -((index - 1) * (this.scrollCount * this.itemWidth));
             }
         },
         watch: {
