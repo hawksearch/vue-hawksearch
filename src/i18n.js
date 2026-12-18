@@ -16,7 +16,7 @@ const i18n = createI18n({
 
 export const getI18n = (i18n = {}) => {
   const locale = i18n.locale || 'en';
-  const items = lodash.merge(messages, (i18n.messages || {}));
+  const items = lodash.merge({}, messages, (i18n.messages || {}));
   return createI18n({
     locale, // set locale
     messages: items, // set locale messages

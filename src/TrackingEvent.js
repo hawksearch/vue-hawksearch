@@ -66,7 +66,11 @@ class TrackingEvent {
         'searchtracking',
         'autocompleteclick',
         'bannerclick',
-        'bannerimpression'
+        'bannerimpression',
+        'sale',
+        'add2cart',
+        'add2cartmultiple',
+        'rate'
     ]
 
     constructor(config) {

@@ -189,15 +189,8 @@ export default {
       return "hs_facet_" + pathName + "_" + facetName;
     },
     isPersistent: function () {
-      if (
-        this.config.facetConfig.hasOwnProperty("_persist") &&
-        this.config.facetConfig["_persist"] == false &&
-        this.config.facetConfig["_persist"]
-      ) {
-        return false;
-      } else {
-        return true;
-      }
+      // facetConfig._persist: false turns off remembering collapsed facets (sessionStorage)
+      return !(this.config.facetConfig && this.config.facetConfig._persist === false);
     }
     
   },

@@ -2,7 +2,23 @@
   "name": "@hawksearch/vue",
   "version": "1.0.0",
   "description": "Vue.js SDK for Hawksearch",
+  "main": "dist/vue-hawksearch.umd.js",
   "module": "dist/vue-hawksearch.js",
+  "exports": {
+    ".": {
+      "import": "./dist/vue-hawksearch.es.js",
+      "require": "./dist/vue-hawksearch.umd.js"
+    },
+    "./dist/*": "./dist/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE",
+    "README.md",
+    "CHANGELOG.md"
+  ],
   "scripts": {
     "in": "npm i",
     "gv": "genversion src/version.js --esm",
