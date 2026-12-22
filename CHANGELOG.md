@@ -7,7 +7,7 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 See tasks currently in development on [Unreleased] changes page.
 
 
-## [1.2.0] - unreleased
+## [1.2.0] - 2026-12-22
 
 ### FEATURES
 
