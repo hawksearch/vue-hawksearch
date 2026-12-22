@@ -57,8 +57,8 @@ class TrackingEvent {
         'BannerImpression': 'bannerimpression',
         'BannerClick': 'bannerclick',
         'AutocompleteClick': 'autocompleteclick',
-        'AutoCompleteItemClick': 'autocompleteitemclick',
-        'AutoCompleteCategoryClick': 'autocompletecategoryclick',
+        'AutocompleteItemClick': 'autocompleteitemclick',
+        'AutocompleteCategoryClick': 'autocompletecategoryclick',
         'Add2CartMultiple': 'add2cartmultiple',
         'Add2Cart': 'add2cart'
     }
