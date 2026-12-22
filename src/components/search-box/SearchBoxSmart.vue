@@ -10,7 +10,7 @@
             <span class="hawk__line search-input">
                 <search-icon-svg/>
                 <input type="text" :placeholder="$t(placeholder)" v-model="keyword" @input="onFullSearchInput"
-                       @keydown="onFullSearchKeyDown" @blur="onFullSearchBlur"/>
+                       @keydown="onFullSearchKeyDown" @focus="onFullSearchFocus" @blur="onFullSearchBlur"/>
                 <button type="button" @click="toggleRequestType">{{ $t(toggleButtonText) }}</button>
             </span>
             <button
@@ -24,7 +24,7 @@
             </button>
         </div>
 
-        <search-suggestions :field-focused="fieldFocused" :keyword="keyword"></search-suggestions>
+        <search-suggestions :field-focused="fieldFocused" :keyword="keyword" @suggestion-search="searchFor"></search-suggestions>
     </div>
 </template>
 
@@ -90,6 +90,38 @@ export default {
                 });
             }
         },
+        // A popular search or category picked from the suggestions: search for it on the site
+        searchFor(request) {
+            this.cancelSuggestions();
+            this.fieldFocused = false;
+            this.keyword = request.Keyword || '';
+            let searchBoxConfig = this.config.searchBoxConfig;
+            let searchPage = this.searchPage || location.pathname;
+            this.updateRecentSearch(this.keyword);
+            if (searchBoxConfig.redirectToCurrentPage || (this.searchPage && this.searchPage !== location.pathname)) {
+                HawksearchVue.redirectSearch(this.keyword, this.$root, searchPage, false, request.FacetSelections);
+            } else {
+                this.keywordEnter = this.keyword;
+                this.$root.dispatchToStore('fetchResults', {
+                    Keyword: this.keyword,
+                    FacetSelections: request.FacetSelections || {},
+                    PageNo: 1,
+                    RequestType: this.requestType
+                });
+            }
+        },
+        // Instant Engage: suggestions for an empty keyword (trending products, popular searches)
+        showInstantEngage() {
+            this.fieldFocused = true;
+            this.$store.commit('updateLoadingSuggestions', true);
+            clearTimeout(this.suggestionDelay);
+            this.$root.dispatchToStore('fetchSuggestions', {Keyword: ''});
+        },
+        onFullSearchFocus() {
+            if (!this.keyword && this.config.searchBoxConfig.showSuggestionsOnFocus) {
+                this.showInstantEngage();
+            }
+        },
         onFullSearchKeyDown(e) {
             if (e.key === 'Enter') {
                 this.searchFull();
@@ -108,6 +140,8 @@ export default {
                 this.suggestionDelay = setTimeout(() => {
                     this.$root.dispatchToStore('fetchSuggestions', {Keyword: keyword});
                 }, 250);
+            } else if (this.config.searchBoxConfig.showSuggestionsOnFocus) {
+                this.showInstantEngage();
             } else {
                 this.cancelSuggestions();
             }

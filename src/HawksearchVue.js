@@ -38,7 +38,9 @@ class HawksearchVue {
         searchBoxConfig: {
             reloadOnEmpty: false,
             redirectOnEmpty: false,
-            redirectToCurrentPage: false
+            redirectToCurrentPage: false,
+            // Instant Engage: show suggestions (trending products, popular searches) when the empty box gets focus
+            showSuggestionsOnFocus: false
         },
         facetConfig: {
             collapsedByDefault: false,
@@ -65,6 +67,8 @@ class HawksearchVue {
             titleField: 'title',
             linkField: 'link',
             thumbField: 'thumb',
+            // The item's unique ID, for the Instant Engage trending-item click event (suggestions have no DocId)
+            idField: ['id', 'key'],
             itemSelect: true,
             langIndiffFields: []
         },
@@ -678,13 +682,17 @@ class HawksearchVue {
         });
     }
 
-    static redirectSearch(keyword, widget, searchPageUrl, ignoreRedirectRules) {
+    static redirectSearch(keyword, widget, searchPageUrl, ignoreRedirectRules, facetSelections) {
         var redirect = new URL(searchPageUrl, location.href);
         var store = this.getWidgetStore(widget);
         var config = store.state.config;
 
         if (keyword) {
             redirect.searchParams.set(getParamName('keyword', widget), encodeURIComponent(keyword));
+        }
+
+        for (let [field, values] of Object.entries(facetSelections || {})) {
+            redirect.searchParams.set(getParamName(field, widget), values.map(v => encodeURIComponent(v)).join(','));
         }
 
         if (config.indexName) {
@@ -701,7 +709,7 @@ class HawksearchVue {
             }
         }
 
-        if (keyword || config.searchBoxConfig.redirectOnEmpty) {
+        if (keyword || config.searchBoxConfig.redirectOnEmpty || facetSelections) {
             if (!ignoreRedirectRules && keyword && config.searchConfig.redirectRules) {
                 this.fetchResults({ Keyword: keyword }, store, () => {
                     location.assign(redirect);

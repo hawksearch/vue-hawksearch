@@ -7,6 +7,21 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 See tasks currently in development on [Unreleased] changes page.
 
 
+## [1.2.0] - unreleased
+
+### FEATURES
+
+* feat: Instant Engage. `searchBoxConfig.showSuggestionsOnFocus: true` shows suggestions for an empty keyword (trending products, popular searches, trending categories) when the empty search box gets focus, and again when the box is cleared
+* feat: Instant Engage tracking: a trending product sends the trending-item click event (18) with its ID (`suggestionItem.idField`, default `['id', 'key']`, since suggestions have no `DocId`); a trending category sends the trending-category click event (17)
+
+### FIXES
+
+* fix: a popular search or category picked from the suggestions searches on the site (on the search page, or the `search-page` of a search box elsewhere). It used to open the suggestion's `Url`, which can point at the Workbench preview
+* fix: a failed suggestions request no longer leaves "Loading..." in the suggestion list
+* fix: "View all matches" is hidden for Instant Engage products (there's nothing typed to match)
+* fix: product names in the suggestions wrap at a normal line height (they used the list's 35px, one word per line)
+* fix: on phones, the sticky facet rail sits below the HawkAI Assistant widget (z-index 101 → 40)
+
 ## [1.1.0] - 2026-12-18
 
 ### FEATURES

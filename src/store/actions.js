@@ -57,11 +57,11 @@ export default {
     fetchSuggestions({ commit, state }, searchParams) {
         return new Promise((resolve, reject) => {
             HawksearchVue.fetchSuggestions(searchParams, this, (suggestions) => {
-                if (suggestions) {
-                    commit('updateLoadingSuggestions', false);
-                    commit('updateSuggestions', suggestions);
-                    resolve()
-                }
+                // A failed request (or an engine without Instant Engage answering an empty keyword) ends the
+                // loading state too, instead of showing "Loading..." until the next request.
+                commit('updateLoadingSuggestions', false);
+                commit('updateSuggestions', suggestions || null);
+                resolve();
             });
         });
     },

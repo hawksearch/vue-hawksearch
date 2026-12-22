@@ -78,6 +78,19 @@ export default {
 
             return lodash.cloneDeep((this.item.Thumb && this.item.Thumb.Url) || this.getField(fieldName));
         },
+        // The unique ID for the trending-item click event: DocId, else the first of suggestionItem.idField that has a value
+        getItemId: function () {
+            if (this.item && this.item.Results && this.item.Results.DocId) {
+                return this.item.Results.DocId;
+            }
+            let fields = this.getConfigurationField('idField') || [];
+            for (let field of [].concat(fields)) {
+                let value = this.getField(field);
+                if (value) {
+                    return value;
+                }
+            }
+        },
         getConfigurationField: function (field) {
             if (this[field]) {
                 return this[field]

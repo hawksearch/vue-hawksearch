@@ -29,7 +29,8 @@ div[data-component="hawksearch-facets"] {
 		position: fixed;
 		top: 8px;
 		cursor: pointer;
-		z-index: 101;
+		// Above the results, below the HawkAI Assistant widget (50) and the suggestions (110)
+		z-index: 40;
 	}
 }
 
