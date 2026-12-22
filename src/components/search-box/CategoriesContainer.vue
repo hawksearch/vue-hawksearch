@@ -13,6 +13,7 @@ import useTrackingEvent from '@/composables/useTrackingEvent';
 export default {
     name: 'categories-container',
     props: ['suggestions', 'keyword'],
+    emits: ['select'],
     methods: {
         htmlEntityDecode: function (value) {
             var decoded = new DOMParser().parseFromString(value, "text/html");
@@ -28,7 +29,23 @@ export default {
                     url: item.Url
                 });
             }
-            if (item.Url) {
+            // Instant Engage: a trending category
+            if (this.trackEvent && item.IsRecommended && item.FieldQSName) {
+                this.trackEvent.track('autocompletecategoryclick', {
+                    field: item.FieldQSName,
+                    value: decodeURIComponent(item.FieldQSValue || ''),
+                    url: item.Url
+                });
+            }
+            // Search on the site with the category selected. (item.Url can point at the Workbench preview.)
+            let name = this.htmlEntityDecode(item.Value);
+            if (item.FieldQSName) {
+                this.$emit('select', {
+                    Keyword: name,
+                    FacetSelections: { [item.FieldQSName]: [decodeURIComponent(item.FieldQSValue || '')] }
+                });
+            }
+            else if (item.Url) {
                 location.assign(item.Url);
             }
         }

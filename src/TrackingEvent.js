@@ -17,7 +17,9 @@ class TrackingEvent {
         bannerImpression: 8,
         recommendationClick: 10,
         autoCompleteClick: 11,
-        add2CartMultiple: 14
+        add2CartMultiple: 14,
+        autoCompleteCategoryClick: 17,
+        autoCompleteItemClick: 18
     }
 
     PageType = {
@@ -55,6 +57,8 @@ class TrackingEvent {
         'BannerImpression': 'bannerimpression',
         'BannerClick': 'bannerclick',
         'AutocompleteClick': 'autocompleteclick',
+        'AutoCompleteItemClick': 'autocompleteitemclick',
+        'AutoCompleteCategoryClick': 'autocompletecategoryclick',
         'Add2CartMultiple': 'add2cartmultiple',
         'Add2Cart': 'add2cart'
     }
@@ -65,6 +69,8 @@ class TrackingEvent {
         'pageload',
         'searchtracking',
         'autocompleteclick',
+        'autocompleteitemclick',
+        'autocompletecategoryclick',
         'bannerclick',
         'bannerimpression',
         'sale',
@@ -282,6 +288,27 @@ class TrackingEvent {
         return this.makeRequest(pl);
     }
 
+    // Instant Engage: a trending product was picked (the suggestion had IsRecommended: true). ItemId is required.
+    writeAutoCompleteItemClick(itemId, url) {
+        if (!itemId) {
+            return;
+        }
+        const pl = {
+            EventType: this.EventType.autoCompleteItemClick,
+            EventData: btoa(JSON.stringify({ ItemId: itemId, Url: url })),
+        };
+        return this.makeRequest(pl);
+    }
+
+    // Instant Engage: a trending category (facet value) was picked.
+    writeAutoCompleteCategoryClick(field, value, url) {
+        const pl = {
+            EventType: this.EventType.autoCompleteCategoryClick,
+            EventData: btoa(JSON.stringify({ Field: field, Value: value, Url: url })),
+        };
+        return this.makeRequest(pl);
+    }
+
     makeRequest(data) {
         let visitId = getVisitId();
         let visitorId = getVisitorId();
@@ -344,6 +371,12 @@ class TrackingEvent {
 
             case 'autocompleteclick':
                 return this.writeAutoCompleteClick(args.keyword, args.suggestType, args.name, args.url);
+
+            case 'autocompleteitemclick':
+                return this.writeAutoCompleteItemClick(args.itemId, args.url);
+
+            case 'autocompletecategoryclick':
+                return this.writeAutoCompleteCategoryClick(args.field, args.value, args.url);
 
         }
     }

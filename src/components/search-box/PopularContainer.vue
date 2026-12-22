@@ -13,6 +13,7 @@ import useTrackingEvent from '@/composables/useTrackingEvent';
 export default {
     name: 'popular-container',
     props: ['suggestions', 'keyword'],
+    emits: ['select'],
     methods: {
         htmlEntityDecode: function (value) {
             var decoded = new DOMParser().parseFromString(value, "text/html");
@@ -28,8 +29,10 @@ export default {
                     url: item.Url
                 });
             }
-            if (item.Url) {
-                location.assign(item.Url);
+            // Search for it on the site. (item.Url can point at the Workbench preview.)
+            let keyword = item.RawValue || this.htmlEntityDecode(item.Value);
+            if (keyword) {
+                this.$emit('select', { Keyword: keyword });
             }
         },
     },

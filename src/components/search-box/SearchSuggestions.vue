@@ -15,21 +15,23 @@
                             <suggestion-item
                                 v-for="item in suggestions.Products"
                                 :item="item"
-                                :key="item.Results.DocId"
+                                :key="item.Results.DocId || item.ProductName"
                                 @item-selected="onItemSeleted"
                             />
                         </ul>
-                        <div @click="viewAllMatches" class="view-matches">View all matches</div>
+                        <div v-if="!suggestions.Products[0].IsRecommended" @click="viewAllMatches" class="view-matches">View all matches</div>
                     </div>
                     <div v-if="suggestions.Categories.length || suggestions.Popular.length || suggestions.Content.length" 
                         class="hawk-autosuggest-inner-container"
                     >
                         <categories-container
+                            @select="selectSuggestion"
                             v-if="suggestions.Categories.length"
                             :suggestions="suggestions"
                             :keyword="keyword"
                         />
                         <popular-container
+                            @select="selectSuggestion"
                             v-if="suggestions.Popular.length"
                             :suggestions="suggestions"
                             :keyword="keyword"
@@ -74,7 +76,7 @@ import useTrackingEvent from '@/composables/useTrackingEvent';
 export default {
     name: 'search-suggestions',
     props: ['fieldFocused', 'keyword'],
-    emits: ['viewAllMatches'],
+    emits: ['viewAllMatches', 'suggestionSearch'],
     components: {
         SuggestionItem,
         CategoriesContainer,
@@ -92,9 +94,19 @@ export default {
                     url: item.getLink()
                 });
             }
+            // Instant Engage: a trending product (IsRecommended)
+            if (this.trackEvent && item.item && item.item.IsRecommended && item.getLink()) {
+                this.trackEvent.track('autocompleteitemclick', {
+                    itemId: item.getItemId(),
+                    url: item.getLink()
+                });
+            }
             if (item.getLink()) {
                 location.assign(item.getLink());
             }
+        },
+        selectSuggestion: function (request) {
+            this.$emit('suggestionSearch', request);
         },
         viewAllMatches: function () {
             this.$emit('viewAllMatches');

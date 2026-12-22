@@ -129,6 +129,10 @@
 	
 						.p-name {
 							font-size: 12px;
+							// The list's 35px line-height is for one-line rows; product names wrap
+							display: block;
+							line-height: 1.3;
+							margin-top: 6px;
 						}
 					}
 				}
