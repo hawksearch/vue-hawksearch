@@ -69,7 +69,8 @@ See tasks currently in development on [Unreleased] changes page.
 * upgrade Vite and all dependencies ([#193](https://github.com/hawksearch/vue-hawksearch/pull/193))
 
 
-[Unreleased]: https://github.com/hawksearch/vue-hawksearch/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/hawksearch/vue-hawksearch/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/hawksearch/vue-hawksearch/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/hawksearch/vue-hawksearch/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/hawksearch/vue-hawksearch/compare/v0.9.107...v1.0.0
 [Keep a Changelog]: https://keepachangelog.com/en/1.0.0/
