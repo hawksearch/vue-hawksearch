@@ -7,6 +7,23 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 See tasks currently in development on [Unreleased] changes page.
 
 
+## [1.3.0] - 2026-12-24
+
+### FEATURES
+
+* feat: Smart Search without Rapid UI. `searchBoxConfig.requestTypes` lists the search types `<search-box-smart>` switches between (`DefaultSearch`, `ConceptSearch`, `UnifiedSearch`; default: keyword and concept). The search type is kept in the address (`requestType=ConceptSearch`, the parameter Rapid UI uses), so links, reload and Back keep it
+* feat: `config.requestType` makes Concept or Unified search the default for keyword searches
+* feat: image search shrinks the photo in the browser before sending it (longest side 1024 px, JPEG). Phone photos used to fail: the Search API rejects images over about 3.5 MB with a 500 or a misleading "invalid JSON" 400. `HawksearchVue.imageToDataUrl(file, { maxSize, quality })` does the same for your own upload button
+* feat: an image search stays in the address as a short id (`requestType=ImageSearch&image=<id>`; the image itself is kept in sessionStorage), so facets, paging, reload and Back keep the image search. AVIF images are accepted
+
+### FIXES
+
+* fix: the first search after a page load no longer adds a second history entry for the same page (the first Back press did nothing)
+* fix: an image search starts from page 1 without the previous keyword and facets; a keyword search after an image search drops the image
+* fix: a search without a keyword no longer searches for the word "undefined"
+* fix: `requestType=DefaultSearch` is left out of the address
+* fix: the image search panel is as wide as the search box (it ran off the right edge of the page, also on phones)
+
 ## [1.2.0] - 2026-12-22
 
 ### FEATURES
@@ -69,7 +86,8 @@ See tasks currently in development on [Unreleased] changes page.
 * upgrade Vite and all dependencies ([#193](https://github.com/hawksearch/vue-hawksearch/pull/193))
 
 
-[Unreleased]: https://github.com/hawksearch/vue-hawksearch/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/hawksearch/vue-hawksearch/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/hawksearch/vue-hawksearch/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/hawksearch/vue-hawksearch/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/hawksearch/vue-hawksearch/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/hawksearch/vue-hawksearch/compare/v0.9.107...v1.0.0

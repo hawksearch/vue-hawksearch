@@ -65,7 +65,8 @@ export default {
             fieldFocused: false,
             suggestionClick: false,
             imageSearchVisible: false,
-            requestType: 'DefaultSearch'
+            requestType: this.$store.state.pendingSearch.RequestType !== 'ImageSearch' && this.$store.state.pendingSearch.RequestType
+                || 'DefaultSearch'
         }
     },
     methods: {
@@ -79,14 +80,15 @@ export default {
             this.updateRecentSearch(this.keyword);
 
             if (searchBoxConfig.redirectToCurrentPage || (this.searchPage && this.searchPage !== location.pathname)) {
-                HawksearchVue.redirectSearch(this.keyword, this.$root, searchPage, options.ignoreRedirectRules);
+                HawksearchVue.redirectSearch(this.keyword, this.$root, searchPage, options.ignoreRedirectRules, null, this.requestType);
             } else if (this.keyword || searchBoxConfig.reloadOnEmpty) {
                 this.keywordEnter = this.keyword;
                 this.$root.dispatchToStore('fetchResults', {
                     Keyword: this.keyword || "",
                     FacetSelections: {},
                     PageNo: 1,
-                    RequestType: this.requestType
+                    RequestType: this.requestType,
+                    ImageData: undefined
                 });
             }
         },
@@ -99,14 +101,15 @@ export default {
             let searchPage = this.searchPage || location.pathname;
             this.updateRecentSearch(this.keyword);
             if (searchBoxConfig.redirectToCurrentPage || (this.searchPage && this.searchPage !== location.pathname)) {
-                HawksearchVue.redirectSearch(this.keyword, this.$root, searchPage, false, request.FacetSelections);
+                HawksearchVue.redirectSearch(this.keyword, this.$root, searchPage, false, request.FacetSelections, this.requestType);
             } else {
                 this.keywordEnter = this.keyword;
                 this.$root.dispatchToStore('fetchResults', {
                     Keyword: this.keyword,
                     FacetSelections: request.FacetSelections || {},
                     PageNo: 1,
-                    RequestType: this.requestType
+                    RequestType: this.requestType,
+                    ImageData: undefined
                 });
             }
         },
@@ -175,29 +178,48 @@ export default {
                 this.$refs.searchBoxImage?.clearImageData();
             }
         },
+        // The button switches to the next kind of search in searchBoxConfig.requestTypes
         toggleRequestType() {
-            this.requestType = this.requestType === 'DefaultSearch' ? 'ConceptSearch' : 'DefaultSearch';
+            this.requestType = this.nextRequestType;
         }
     },
     computed: {
         ...mapState([
-            'searchOutput'
+            'searchOutput',
+            'pendingSearch'
         ]),
+        requestTypes() {
+            const types = (this.config.searchBoxConfig && this.config.searchBoxConfig.requestTypes) || [];
+            return types.length ? types : ['DefaultSearch', 'ConceptSearch'];
+        },
+        nextRequestType() {
+            const i = this.requestTypes.indexOf(this.requestType);
+            return this.requestTypes[(i + 1) % this.requestTypes.length];
+        },
         ...mapGetters([
             'config',
         ]),
         placeholder() {
-            return this.requestType === 'DefaultSearch' ? 'Search by Keyword' : 'Search by Concept';
+            return { ConceptSearch: 'Search by Concept', UnifiedSearch: 'Search by Keyword or Concept' }[this.requestType]
+                || 'Search by Keyword';
         },
         toggleButtonText() {
-            return this.requestType === 'DefaultSearch' ? 'or Concepts' : 'or Keywords';
+            return { ConceptSearch: 'or Concepts', UnifiedSearch: 'or Keyword and Concept' }[this.nextRequestType]
+                || 'or Keywords';
         }
     },
     watch: {
         requestType(newValue, oldValue) {
-            // Only trigger search if there is a keyword
-            if (this.keyword) {
+            // Only trigger search if there is a keyword, and not when the switch just shows the current search's kind
+            const current = this.pendingSearch.RequestType || 'DefaultSearch';
+            if (this.keyword && newValue !== current) {
                 this.searchFull();
+            }
+        },
+        // Back, Forward and reload change the search: show its kind on the button
+        'pendingSearch.RequestType'(type) {
+            if (type !== 'ImageSearch' && this.requestTypes.includes(type || 'DefaultSearch')) {
+                this.requestType = type || 'DefaultSearch';
             }
         },
         searchOutput(newValue) {

@@ -48,6 +48,7 @@ import CloseIconSvg from "../svg/CloseIconSvg.vue";
 import UploadIconSvg from "../svg/UploadIconSvg.vue";
 import UploadImageIconSvg from "../svg/UploadImageIconSvg.vue";
 import SearchIconSvg from "../svg/SearchIconSvg.vue";
+import { imageToDataUrl } from '@/core/SmartSearch';
 
 export default {
     name: 'SearchBoxImage',
@@ -71,7 +72,7 @@ export default {
             images: [],
             notification: "",
             requestType: 'ImageSearch',
-            allowedFileTypes: ["image/jpeg", "image/png", "image/gif", "image/webp"]
+            allowedFileTypes: ["image/jpeg", "image/png", "image/gif", "image/webp", "image/avif"]
         };
     },
     computed: {
@@ -99,32 +100,33 @@ export default {
         },
         addImage(file) {
             if (file && this.allowedFileTypes.includes(file.type)) {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    const imageDataUrl = e.target.result;
+                // Shrinks the photo to 1024 px first: the Search API refuses images over about 3 MB
+                imageToDataUrl(file).then((imageDataUrl) => {
                     this.images = [{
                         name: file.name,
                         size: file.size,
                         dataUrl: imageDataUrl
                     }];
                     this.imageKeyword = null;
-                    this.$root.dispatchToStore('fetchResults', {
+                    // A fresh search: the keyword, facets and page of the previous search don't apply to an image
+                    return this.$root.dispatchToStore('fetchResults', {
                         RequestType: 'ImageSearch',
-                        ImageData: imageDataUrl
+                        ImageData: imageDataUrl,
+                        Keyword: '',
+                        FacetSelections: {},
+                        PageNo: 1
                     }).then(() => {
                         this.$emit('searchImage', {
                             requestType: 'ImageSearch',
                             imageData: imageDataUrl
                         });
                     });
-                };
-                reader.onerror = () => {
+                }).catch(() => {
                     this.notification = this.readFileFailureMessage;
                     setTimeout(() => {
                         this.notification = "";
-                        }, 5000);
-                    };
-                reader.readAsDataURL(file);
+                    }, 5000);
+                });
             } else {
                 this.notification = this.unsupportedFileTypeMessage;
                 setTimeout(() => {
@@ -154,7 +156,10 @@ export default {
             if (this.imageKeyword) {
                 this.$root.dispatchToStore('fetchResults', {
                     Keyword: this.imageKeyword,
-                    RequestType: 'ImageSearch'
+                    RequestType: 'ImageSearch',
+                    ImageData: undefined,
+                    FacetSelections: {},
+                    PageNo: 1
                 }).then(() => {
                     this.$emit('searchImage', {
                         keyword: this.imageKeyword,

@@ -229,8 +229,16 @@ $button-text-color: $base-100-color;
 	}
 }
 
+// The image search panel opens under the search box and is as wide as it (it used to be as wide as the page,
+// starting at the search box, so it ran off the right edge).
+.hawk__searchBox:has(> .image-search-field) {
+	position: relative;
+}
+
 .image-search-field {
-	width: 99%;
+	left: 0;
+	width: 100%;
+	box-sizing: border-box;
 	position: absolute;
 	border: 1px solid $border-color;
 	border-radius: 25px;
