@@ -17,8 +17,12 @@ import Recommendations from '@/components/results/recommendations/Recommendation
 import useEventBus from '@/composables/useEventBus';
 import { provideTrackingEvent } from '@/composables/useTrackingEvent';
 import { FacetNegationService } from '@/core/services/FacetNegationService';
+import { imageToDataUrl } from '@/core/SmartSearch';
 
 class HawksearchVue {
+    /** Smart Search: turns a photo into `ImageData`, shrunk to 1024 px (see core/SmartSearch.js). */
+    static imageToDataUrl = imageToDataUrl;
+
     static defaultConfig = {
         clientGuid: '',
         apiUrl: 'https://searchapi-dev.hawksearch.net',
@@ -34,13 +38,18 @@ class HawksearchVue {
         indexNameRequired: false,
         language: null,
         additionalParameters: {},
+        // Smart Search: the kind of search for keyword searches that don't name one ('UnifiedSearch' for every search)
+        requestType: null,
         clientRemoteAddress: null, // Used for X-Forwarded-For header if defined
         searchBoxConfig: {
             reloadOnEmpty: false,
             redirectOnEmpty: false,
             redirectToCurrentPage: false,
             // Instant Engage: show suggestions (trending products, popular searches) when the empty box gets focus
-            showSuggestionsOnFocus: false
+            showSuggestionsOnFocus: false,
+            // <search-box-smart>: the kinds of search its button switches between, e.g.
+            // ['DefaultSearch', 'ConceptSearch', 'UnifiedSearch']. Default (null): Keyword and Concept.
+            requestTypes: null
         },
         facetConfig: {
             collapsedByDefault: false,
@@ -345,6 +354,15 @@ class HawksearchVue {
                 ClientData: clientData
             },
             config.additionalParameters);
+
+        // Smart Search: the default kind of search, and an image only for an image search
+        params.RequestType = params.RequestType || config.requestType || undefined;
+        if (params.RequestType !== 'ImageSearch') {
+            delete params.ImageData;
+        }
+        if (!params.RequestType || params.RequestType === 'DefaultSearch') {
+            delete params.RequestType;
+        }
 
         store.commit('updateWaitingForInitialSearch', false);
         const controller = new AbortController();
@@ -682,7 +700,7 @@ class HawksearchVue {
         });
     }
 
-    static redirectSearch(keyword, widget, searchPageUrl, ignoreRedirectRules, facetSelections) {
+    static redirectSearch(keyword, widget, searchPageUrl, ignoreRedirectRules, facetSelections, requestType) {
         var redirect = new URL(searchPageUrl, location.href);
         var store = this.getWidgetStore(widget);
         var config = store.state.config;
@@ -693,6 +711,10 @@ class HawksearchVue {
 
         for (let [field, values] of Object.entries(facetSelections || {})) {
             redirect.searchParams.set(getParamName(field, widget), values.map(v => encodeURIComponent(v)).join(','));
+        }
+
+        if (requestType && requestType !== 'DefaultSearch') {
+            redirect.searchParams.set(getParamName('requestType', widget), requestType);
         }
 
         if (config.indexName) {

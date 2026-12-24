@@ -1,6 +1,6 @@
 {
   "name": "@hawksearch/vue",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Vue.js SDK for Hawksearch",
   "main": "dist/vue-hawksearch.umd.js",
   "module": "dist/vue-hawksearch.js",

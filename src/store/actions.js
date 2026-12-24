@@ -20,7 +20,9 @@ export default {
     fetchResults({ commit, state }, searchParams) {
         return new Promise((resolve, reject) => {
             var pendingSearch = Object.assign({}, state.pendingSearch, searchParams);
-            pendingSearch.Keyword = decodeURIComponent(pendingSearch.Keyword);
+            if (typeof pendingSearch.Keyword === 'string') {
+                pendingSearch.Keyword = decodeURIComponent(pendingSearch.Keyword);
+            }
             commit('updatePendingSearch', pendingSearch);
             commit('selections/updateSelections', buildSelectionsSnapshot(pendingSearch, state.searchOutput));
             commit('updateSuggestions', null);

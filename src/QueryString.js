@@ -1,5 +1,6 @@
 import { createBrowserHistory } from 'history';
 import * as lodash from 'lodash-es';
+import { recallImage, rememberImage, toRequestType } from '@/core/SmartSearch';
 
 const stateToURLParam = {
     Keyword: 'keyword',
@@ -8,7 +9,8 @@ const stateToURLParam = {
     MaxPerPage: 'mpp',
     CustomUrl: 'lpurl',
     SearchWithin: 'searchWithin',
-    IndexName: 'indexName'
+    IndexName: 'indexName',
+    RequestType: 'requestType'
 }
 
 const rangeFacets = [];
@@ -45,6 +47,18 @@ export function parseURLparams(widget) {
         lodash.pull(paramList, value)
     }
 
+    // Smart Search: the image itself isn't in the address, only its id (see rememberImage)
+    const imageParam = getParamName('image', widget);
+    pendingSearch.RequestType = toRequestType(pendingSearch.RequestType);
+    if (pendingSearch.RequestType === 'ImageSearch') {
+        pendingSearch.ImageData = recallImage(params.get(imageParam));
+        if (!pendingSearch.ImageData && !pendingSearch.Keyword) {
+            // the image is gone (another tab, or the tab was closed): show the normal results instead
+            pendingSearch.RequestType = undefined;
+        }
+    }
+    lodash.pull(paramList, imageParam);
+
     if (paramList.length) {
         pendingSearch.FacetSelections = {};
 
@@ -57,14 +71,22 @@ export function parseURLparams(widget) {
     return lodash.pickBy(pendingSearch);
 }
 
+// The first search after the page loads replaces the page's own history entry: pushing it added a second entry
+// for the same page, so the first Back press seemed to do nothing.
+let firstUrlUpdate = true;
+
 export function updateUrl(widget) {
     return new Promise((resolve, reject) => {
         const history = createBrowserHistory();
 
         if (widget.config.urlUpdate.enabled) {
-            history.push({
-                search: getSearchQueryString(widget),
-            });
+            const search = getSearchQueryString(widget);
+            if (firstUrlUpdate || search === location.search) {
+                history.replace({ search });
+            } else {
+                history.push({ search });
+            }
+            firstUrlUpdate = false;
         }
 
         resolve();
@@ -81,8 +103,16 @@ function getSearchQueryString(widget) {
         paramEntries.push([urlParam, pendingSearch[stateField]])
     }
 
+    // a keyword search needs no requestType in the address, unless the site made another kind the default
+    if (pendingSearch.RequestType === 'DefaultSearch' && !storeState.config.requestType) {
+        paramEntries = paramEntries.filter(([param]) => param !== 'requestType');
+    }
+
     var searchQuery = {
         ...Object.fromEntries(paramEntries),
+        image: pendingSearch.RequestType === 'ImageSearch' && pendingSearch.ImageData
+            ? rememberImage(pendingSearch.ImageData)
+            : undefined,
         language: storeState.language,
         ...pendingSearch.FacetSelections
     };
